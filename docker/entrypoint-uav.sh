@@ -7,7 +7,7 @@ set -eo pipefail
 # ROS 2's setup.bash references unset variables internally, incompatible
 # with `set -u`, so it is intentionally left off for these two lines.
 source "/opt/ros/${ROS_DISTRO}/setup.bash"
-source /opt/arch_nav_gcs/install/setup.bash
+source /opt/onboard_ws/install/setup.bash
 
 set -u
 exec ros2 run arch_nav_flight_plan_executor arch_nav_flight_plan_executor \

@@ -123,11 +123,12 @@ frames: `GLOBAL_WGS84`, `LOCAL_NED`, `LOCAL_ENU`, `BODY_FCS`. Defaults:
 
 This schema is **independently implemented in three places** — the
 `arch_nav_json_flight_plan` README/parser (unmodified, used only as a
-template), `onboard/arch_nav_flight_plan_executor`'s `FlightPlanParser`
-(C++), and `backend/gcs_backend`'s `gcs_backend.models.mission` (Pydantic).
-A schema change must be made in the latter two consistently; the first is
-out of scope to touch per the project's constraint that `arch_nav` and its
-existing satellite packages are never modified.
+template), `arch_nav_flight_plan_executor`'s `FlightPlanParser` (C++, in the
+sibling `arch_nav_ros2_onboard` repo), and `backend/gcs_backend`'s
+`gcs_backend.models.mission` (Pydantic). A schema change must be made in the
+latter two consistently; the first is out of scope to touch per the
+project's constraint that `arch_nav` and its existing satellite packages are
+never modified.
 
 ## 7. REST / WebSocket routes (frontend-facing, `gcs_backend`)
 

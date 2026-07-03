@@ -1,11 +1,18 @@
-# Per-UAV onboard image: arch_nav kernel + a MAVSDK driver + the new
-# arch_nav_flight_plan_executor node from this repo, all built from source.
-# One container = one vehicle; identity is injected purely via the
-# VEHICLE_ID env var at `docker run` time (see entrypoint-uav.sh) - nothing
-# in the kernel or drivers is modified to support this.
+# Per-UAV onboard image: arch_nav kernel + a MAVSDK driver + the
+# arch_nav_flight_plan_executor node (from the sibling arch_nav_ros2_onboard
+# repo), all built from source. One container = one vehicle; identity is
+# injected purely via the VEHICLE_ID env var at `docker run` time (see
+# entrypoint-uav.sh) - nothing in the kernel or drivers is modified.
 #
-# Build from the repo root:
-#   docker build -f docker/uav.Dockerfile -t arch_nav_gcs/uav ..
+# arch_nav_flight_plan_executor lives in its own repo (arch_nav_ros2_onboard)
+# but still needs arch_nav_gcs_interfaces (the ROS 2 msg/action definitions,
+# which also live in their own repo, arch_nav_ros2_interfaces, since
+# gcs_backend depends on them too). So the build context for this Dockerfile
+# is the PARENT of all three repos: arch_nav_ws/src/, not arch_nav_gcs/
+# itself.
+#
+# Build from arch_nav_ws/src/:
+#   docker build -f arch_nav_gcs/docker/uav.Dockerfile -t arch_nav_gcs/uav .
 #
 # Build args let you pick which driver(s) to compile in and pin versions:
 #   --build-arg ARCH_NAV_REF=main
@@ -62,10 +69,11 @@ RUN if [ "${DRIVER}" = "ardupilot" ] || [ "${DRIVER}" = "both" ]; then \
       cmake --install /opt/src/ardupilot_driver/build; \
     fi
 
-# This repo's own new packages: the ROS 2 interfaces and the onboard
-# flight-plan executor node.
-COPY interfaces /opt/ws/src/interfaces
-COPY onboard /opt/ws/src/onboard
+# The ROS 2 interfaces (sibling arch_nav_ros2_interfaces repo) and the
+# onboard flight-plan executor node (sibling arch_nav_ros2_onboard repo) -
+# see the context note at the top of this file.
+COPY arch_nav_ros2_interfaces/arch_nav_gcs_interfaces /opt/ws/src/arch_nav_gcs_interfaces
+COPY arch_nav_ros2_onboard/arch_nav_flight_plan_executor /opt/ws/src/arch_nav_flight_plan_executor
 
 WORKDIR /opt/ws
 RUN source /opt/ros/${ROS_DISTRO}/setup.bash && \
@@ -82,10 +90,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends libyaml-cpp0.8 
 
 COPY --from=builder /usr/local/lib/ /usr/local/lib/
 COPY --from=builder /usr/local/include/arch_nav /usr/local/include/arch_nav
-COPY --from=builder /opt/ws/install /opt/arch_nav_gcs/install
+COPY --from=builder /opt/ws/install /opt/onboard_ws/install
 RUN ldconfig
 
-COPY docker/entrypoint-uav.sh /entrypoint-uav.sh
+COPY arch_nav_gcs/docker/entrypoint-uav.sh /entrypoint-uav.sh
 RUN chmod +x /entrypoint-uav.sh
 
 ENV ROS_DISTRO=${ROS_DISTRO}

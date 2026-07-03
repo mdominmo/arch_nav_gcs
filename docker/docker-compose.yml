@@ -1,5 +1,9 @@
-# Local dev stack: gcs_backend + two simulated UAV containers.
-# Run from the repo root: docker compose -f docker/docker-compose.yml up --build
+# Local dev stack: gcs_backend + frontend + two simulated UAV containers.
+# Run from the arch_nav_gcs repo root: docker-compose -f docker/docker-compose.yml up --build
+# (gcs_backend/uav build contexts reach up into arch_nav_ws/src/ internally
+# to pull in the sibling arch_nav_ros2_interfaces/arch_nav_ros2_onboard repos
+# - see the per-service comments below - but this file itself is still run
+# from here.)
 #
 # Note: without a real/SITL MAVSDK endpoint reachable at each uav_*
 # service's connection_url, arch_nav::ArchNav::create() will fail to
@@ -9,8 +13,11 @@
 services:
   gcs_backend:
     build:
-      context: ..
-      dockerfile: docker/gcs_backend.Dockerfile
+      # arch_nav_gcs_interfaces lives in the sibling arch_nav_ros2_interfaces
+      # repo, so the build context must be their common parent (arch_nav_ws/src),
+      # not this repo's root - see the note in gcs_backend.Dockerfile.
+      context: ../..
+      dockerfile: arch_nav_gcs/docker/gcs_backend.Dockerfile
     ports:
       - "8000:8000"
     environment:
@@ -32,8 +39,11 @@ services:
 
   uav_1:
     build:
-      context: ..
-      dockerfile: docker/uav.Dockerfile
+      # arch_nav_flight_plan_executor lives in the sibling arch_nav_ros2_onboard
+      # repo, so the build context must be their common parent (arch_nav_ws/src),
+      # not this repo's root - see the note in uav.Dockerfile.
+      context: ../..
+      dockerfile: arch_nav_gcs/docker/uav.Dockerfile
       args:
         DRIVER: px4
     environment:
@@ -47,8 +57,8 @@ services:
 
   uav_2:
     build:
-      context: ..
-      dockerfile: docker/uav.Dockerfile
+      context: ../..
+      dockerfile: arch_nav_gcs/docker/uav.Dockerfile
       args:
         DRIVER: px4
     environment:
