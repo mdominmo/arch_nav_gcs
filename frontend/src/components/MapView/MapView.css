@@ -1,0 +1,50 @@
+.map-view {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.map-waypoint-marker {
+  width: 26px;
+  height: 26px;
+  border-radius: 50% 50% 50% 0;
+  background: var(--color-accent);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.8rem;
+  transform: rotate(-45deg);
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.map-waypoint-marker__label {
+  transform: rotate(45deg);
+}
+
+.map-waypoint-marker--selected {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+
+.map-vehicle-marker {
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  color: var(--color-success);
+  cursor: pointer;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+}
+
+.map-vehicle-marker--busy {
+  color: var(--color-warning);
+}
+
+.map-vehicle-marker--selected {
+  transform: scale(1.4);
+}

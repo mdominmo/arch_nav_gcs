@@ -1,0 +1,64 @@
+# Local dev stack: gcs_backend + two simulated UAV containers.
+# Run from the repo root: docker compose -f docker/docker-compose.yml up --build
+#
+# Note: without a real/SITL MAVSDK endpoint reachable at each uav_*
+# service's connection_url, arch_nav::ArchNav::create() will fail to
+# discover an autopilot and the onboard node will exit - this compose file
+# proves the packaging/wiring, not live flight (see docs/topics.md and the
+# plan's "Future phases": PX4 SITL integration is the next phase).
+services:
+  gcs_backend:
+    build:
+      context: ..
+      dockerfile: docker/gcs_backend.Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - GCS_KNOWN_VEHICLES=1,2
+    networks:
+      - gcs_net
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: docker/frontend.Dockerfile
+      target: production
+    ports:
+      - "8080:80"
+    depends_on:
+      - gcs_backend
+    networks:
+      - gcs_net
+
+  uav_1:
+    build:
+      context: ..
+      dockerfile: docker/uav.Dockerfile
+      args:
+        DRIVER: px4
+    environment:
+      - VEHICLE_ID=1
+      - ARCH_NAV_DRIVER=mavsdk_px4
+      - ARCH_NAV_DRIVER_CONFIG=/config/uav_1.yaml
+    volumes:
+      - ./config/uav_1.yaml:/config/uav_1.yaml:ro
+    networks:
+      - gcs_net
+
+  uav_2:
+    build:
+      context: ..
+      dockerfile: docker/uav.Dockerfile
+      args:
+        DRIVER: px4
+    environment:
+      - VEHICLE_ID=2
+      - ARCH_NAV_DRIVER=mavsdk_px4
+      - ARCH_NAV_DRIVER_CONFIG=/config/uav_2.yaml
+    volumes:
+      - ./config/uav_2.yaml:/config/uav_2.yaml:ro
+    networks:
+      - gcs_net
+
+networks:
+  gcs_net: {}

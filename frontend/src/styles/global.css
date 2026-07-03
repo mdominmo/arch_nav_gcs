@@ -1,0 +1,71 @@
+:root {
+  --color-bg: #f4f5f7;
+  --color-surface: #ffffff;
+  --color-border: #d9dce1;
+  --color-text: #1a1d21;
+  --color-text-muted: #5b6270;
+  --color-accent: #2f6fed;
+  --color-danger: #d9463c;
+  --color-success: #2f9e5f;
+  --color-warning: #e0a52c;
+  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+[data-theme="dark"] {
+  --color-bg: #14161a;
+  --color-surface: #1d2025;
+  --color-border: #2c3038;
+  --color-text: #e7e9ec;
+  --color-text-muted: #9aa1ad;
+  --color-accent: #5b8dff;
+  --color-danger: #ff6b60;
+  --color-success: #4cd486;
+  --color-warning: #f0bf50;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-family);
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.panel {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.panel h3 {
+  margin: 0 0 8px 0;
+  font-size: 0.95rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.badge--idle { background: color-mix(in srgb, var(--color-success) 20%, transparent); color: var(--color-success); }
+.badge--busy { background: color-mix(in srgb, var(--color-warning) 25%, transparent); color: var(--color-warning); }
+.badge--error { background: color-mix(in srgb, var(--color-danger) 20%, transparent); color: var(--color-danger); }

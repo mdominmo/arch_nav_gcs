@@ -1,0 +1,16 @@
+# Goal: dispatch a flight plan to a vehicle's onboard flight_plan_executor node.
+string mission_id            # GCS-assigned correlation id (e.g. uuid4); echoed in feedback/result/telemetry
+string flight_plan_json      # same JSON schema as arch_nav_json_flight_plan mission files
+---
+# Result
+bool success
+string message               # "completed" | "canceled" | "operation N rejected" | "operation aborted" | ...
+uint8 operations_completed
+---
+# Feedback
+uint8 operation_index         # 0-based index of the operation currently executing
+uint8 operation_count         # total operations in this plan
+string operation_type         # "TAKEOFF" | "CHANGE_YAW" | "WAYPOINT_FOLLOWING" | "LAND" | "SET_ROI"
+float32 progress_current      # e.g. current altitude, current waypoint index; 0 if not applicable
+float32 progress_target       # e.g. target altitude, total waypoints; 0 if not applicable
+string detail                 # free-form human-readable status

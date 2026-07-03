@@ -1,0 +1,7 @@
+# Example mavsdk_px4_driver config for the docker-compose dev stack.
+# Port convention: 14541 + (vehicle_index - 1) * 10, to avoid collisions
+# when multiple PX4 SITL instances run on the same network (see docs/topics.md).
+connection_url: "udpin://0.0.0.0:14551"
+discover_timeout_s: 5.0
+default_speed_m_s: 5.0
+mission_upload_delay_ms: 1000

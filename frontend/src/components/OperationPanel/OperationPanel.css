@@ -1,0 +1,25 @@
+.operation-panel__empty {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.operation-panel__log {
+  list-style: none;
+  margin: 8px 0 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.operation-panel__event {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.operation-panel__detail {
+  color: var(--color-text-muted);
+}

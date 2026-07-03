@@ -1,0 +1,27 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>gcs_backend</name>
+  <version>0.0.1</version>
+  <description>
+    arch_nav_gcs backend: Planner (task/vehicle assignment), Dispatcher
+    (ROS 2 action clients to onboard arch_nav_flight_plan_executor nodes),
+    and Coordinator (REST/WebSocket API for the frontend).
+  </description>
+  <maintainer email="mandominguez97@gmail.com">Manuel Dominguez Montero</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_python</buildtool_depend>
+
+  <depend>rclpy</depend>
+  <depend>arch_nav_gcs_interfaces</depend>
+
+  <exec_depend>python3-fastapi-pip</exec_depend>
+  <exec_depend>python3-uvicorn-pip</exec_depend>
+  <exec_depend>python3-pydantic-pip</exec_depend>
+  <exec_depend>python3-scipy</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>
