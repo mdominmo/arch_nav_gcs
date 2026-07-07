@@ -1,7 +1,7 @@
 # React + TypeScript + MapLibre GL JS frontend. All dev/build/test happens
 # through this image - there is no expectation of a local node/npm install.
-# Build context is the repo root (matches gcs_backend.Dockerfile / uav.Dockerfile
-# and docker-compose.yml's `context: ..`).
+# Build context is the repo root (matches docker-compose.yml's `context: ..`;
+# unlike gcs_backend.Dockerfile, this one has no cross-repo dependency).
 #
 # Dev (hot-reload):
 #   docker build -f docker/frontend.Dockerfile --target dev -t arch_nav_gcs/frontend:dev ..

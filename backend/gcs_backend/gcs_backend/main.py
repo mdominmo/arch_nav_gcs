@@ -56,7 +56,7 @@ def main() -> None:
     ros_thread = threading.Thread(target=executor.spin, daemon=True)
     ros_thread.start()
 
-    app = create_app(coordinator)
+    app = create_app(coordinator, cors_origins=cfg.cors_origins)
 
     try:
         uvicorn.run(app, host=cfg.host, port=cfg.port)
