@@ -29,8 +29,8 @@ put `uav_` in `GCS_KNOWN_VEHICLES` itself.
 
 | Interface | Type | Resolved name |
 |---|---|---|
-| Mission execution | `arch_nav_gcs_interfaces/action/ExecuteFlightPlan` | `/uav_<id>/flight_plan_executor/execute_flight_plan` |
-| Telemetry | `arch_nav_gcs_interfaces/msg/VehicleTelemetry` | `/uav_<id>/flight_plan_executor/telemetry` |
+| Mission execution | `arch_nav_ros2_interfaces/action/ExecuteFlightPlan` | `/uav_<id>/flight_plan_executor/execute_flight_plan` |
+| Telemetry | `arch_nav_ros2_interfaces/msg/VehicleTelemetry` | `/uav_<id>/flight_plan_executor/telemetry` |
 
 Both are owned by the onboard node named `flight_plan_executor`, running in
 namespace `/uav_<id>`.
@@ -178,7 +178,7 @@ Publish rate is the node's `telemetry_rate_hz` parameter (default `5.0`).
 
 ## 9. Versioning
 
-`arch_nav_gcs_interfaces` is versioned independently of the other packages
+`arch_nav_ros2_interfaces` is versioned independently of the other packages
 in this repo. Breaking wire-format changes (removing/renaming a field,
 changing an enum's meaning) must bump its version; additive changes (new
 optional field, new operation type) should not require action/topic name

@@ -1,4 +1,4 @@
-// Mirrors gcs_backend's Pydantic models and arch_nav_gcs_interfaces enums
+// Mirrors gcs_backend's Pydantic models and arch_nav_ros2_interfaces enums
 // exactly - see docs/topics.md, the single source of truth for this wire
 // contract. Keep in sync with backend/gcs_backend/gcs_backend/models/*.py.
 

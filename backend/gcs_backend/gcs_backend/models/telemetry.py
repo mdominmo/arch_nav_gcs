@@ -1,5 +1,5 @@
 """Telemetry/vehicle-state DTOs. TelemetryDTO mirrors
-arch_nav_gcs_interfaces/msg/VehicleTelemetry field-for-field, including the
+arch_nav_ros2_interfaces/msg/VehicleTelemetry field-for-field, including the
 same int8 enum values (identical to arch_nav::constants::*, see
 docs/topics.md) - not renumbered.
 """

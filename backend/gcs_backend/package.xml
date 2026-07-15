@@ -14,7 +14,7 @@
   <buildtool_depend>ament_python</buildtool_depend>
 
   <depend>rclpy</depend>
-  <depend>arch_nav_gcs_interfaces</depend>
+  <depend>arch_nav_ros2_interfaces</depend>
 
   <exec_depend>python3-fastapi-pip</exec_depend>
   <exec_depend>python3-uvicorn-pip</exec_depend>

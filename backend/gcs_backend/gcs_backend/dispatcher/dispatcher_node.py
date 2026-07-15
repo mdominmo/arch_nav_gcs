@@ -13,8 +13,8 @@ import rclpy
 from rclpy.action import ActionClient
 from rclpy.node import Node
 
-from arch_nav_gcs_interfaces.action import ExecuteFlightPlan
-from arch_nav_gcs_interfaces.msg import VehicleTelemetry
+from arch_nav_ros2_interfaces.action import ExecuteFlightPlan
+from arch_nav_ros2_interfaces.msg import VehicleTelemetry
 
 from gcs_backend.dispatcher.ros_asyncio_bridge import await_rclpy
 from gcs_backend.dispatcher.vehicle_link import VehicleLink

@@ -1,6 +1,6 @@
 # Docker packaging
 
-- `gcs_backend.Dockerfile` — Planner/Dispatcher/Coordinator + REST/WebSocket API. No `arch_nav` kernel dependency, but does depend on `arch_nav_gcs_interfaces` from the sibling repo `arch_nav_ros2_interfaces` (under `onboard/managers/`), so **this Dockerfile's build context is the `arch_nav_ws` workspace root, not this repo's root** — see the note at the top of the file.
+- `gcs_backend.Dockerfile` — Planner/Dispatcher/Coordinator + REST/WebSocket API. No `arch_nav` kernel dependency, but does depend on `arch_nav_ros2_interfaces` from the sibling repo `arch_nav_ros2_interfaces` (under `onboard/managers/`), so **this Dockerfile's build context is the `arch_nav_ws` workspace root, not this repo's root** — see the note at the top of the file.
 - `frontend.Dockerfile` — React + TypeScript + MapLibre GL JS UI. All dev/build/test happens through this image (no local node/npm expected). `dev` target runs the Vite dev server; `production` target builds static assets and serves them via nginx, reverse-proxying `/api/` and `/ws/` to the `gcs_backend` service (see `nginx.conf`) so the frontend needs no CORS configuration and uses relative URLs.
 - `docker-compose.yml` — local dev stack: `gcs_backend` + `frontend` only. Per-UAV onboard containers (`arch_nav` + a MAVSDK driver + the obstacle avoidance supervisor + `arch_nav_flight_plan_executor`) are owned by `onboard/docker/Dockerfile`, not duplicated here — build/run that separately and point `GCS_KNOWN_VEHICLES` at the same vehicle IDs.
 
@@ -17,7 +17,7 @@ ROS 2 Humble's default RMW (Fast-DDS) uses UDP multicast discovery, which genera
 docker build -f docker/frontend.Dockerfile --target production -t arch_nav_gcs/frontend ..
 
 # gcs_backend: context must be the arch_nav_ws workspace root (common
-# ancestor of arch_nav_gcs under centralized_software/, and
+# ancestor of arch_nav_gcs under fleet/, and
 # arch_nav_ros2_interfaces under onboard/managers/), since it copies files
 # from the sibling repo
 docker build -f docker/gcs_backend.Dockerfile -t arch_nav_gcs/gcs_backend ../../..

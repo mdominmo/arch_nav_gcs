@@ -14,12 +14,12 @@
 services:
   gcs_backend:
     build:
-      # arch_nav_gcs_interfaces lives in the sibling arch_nav_ros2_interfaces
+      # arch_nav_ros2_interfaces lives in the sibling arch_nav_ros2_interfaces
       # repo under onboard/managers/, so the build context must be the
       # arch_nav_ws workspace root, not this repo's root - see the note in
       # gcs_backend.Dockerfile.
       context: ../../..
-      dockerfile: centralized_software/arch_nav_gcs/docker/gcs_backend.Dockerfile
+      dockerfile: fleet/arch_nav_gcs/docker/gcs_backend.Dockerfile
     ports:
       - "8000:8000"
     environment:
