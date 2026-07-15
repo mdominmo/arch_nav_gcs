@@ -7,52 +7,54 @@
 .app__main {
   flex: 1;
   min-height: 0;
-  display: grid;
-  grid-template-columns: 1fr 320px;
-  gap: 12px;
   padding: 12px;
 }
 
-.app__map-column {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+/* Each Panel's content fills it and manages its own overflow - the
+   dashed/solid map, waypoint list, and current-operations cards can all
+   grow independently of the space the operator dragged them to. */
+.app__panel-content {
+  height: 100%;
   min-height: 0;
-}
-
-.app__map-area {
-  flex: 1;
-  min-height: 0;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
   overflow: hidden;
 }
 
-.app__waypoint-area {
-  height: 220px;
-  flex-shrink: 0;
-}
-
-.app__sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.app__panel-content > .panel {
+  height: 100%;
   overflow-y: auto;
-  min-height: 0;
 }
 
-@media (max-width: 900px) {
-  .app__main {
-    grid-template-columns: 1fr;
-    grid-template-rows: minmax(320px, 1fr) auto;
-  }
+/* MapView has no .panel chrome of its own (unlike every other panel here),
+   so this wrapper supplies the border directly. */
+.app__panel-content--map {
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
 
-  .app__sidebar {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
+.app__map-wrapper {
+  position: relative;
+  height: 100%;
+  width: 100%;
+}
 
-  .app__sidebar > * {
-    flex: 1 1 260px;
-  }
+.app__resize-handle {
+  background: var(--color-border);
+  transition: background 120ms ease;
+}
+
+.app__resize-handle:hover,
+.app__resize-handle[data-resize-handle-active] {
+  background: var(--color-accent);
+}
+
+.app__resize-handle--row {
+  height: 4px;
+  margin: 6px 0;
+  border-radius: 2px;
+}
+
+.app__resize-handle--column {
+  width: 4px;
+  margin: 0 6px;
+  border-radius: 2px;
 }

@@ -16,11 +16,12 @@ from gcs_backend.api.app import create_app
 from gcs_backend.config import load_config
 from gcs_backend.coordinator.coordinator import Coordinator
 from gcs_backend.coordinator.events import EventBus
-from gcs_backend.coordinator.mission_builder import MissionBuilderRegistry, build_waypoint_mission
+from gcs_backend.coordinator.mission_builder import MissionBuilderRegistry, build_waypoint_route
 from gcs_backend.coordinator.registry import VehicleRegistry
 from gcs_backend.dispatcher.dispatcher_node import DispatcherNode
 from gcs_backend.planner.hungarian_waypoint import HungarianWaypointStrategy
 from gcs_backend.planner.registry import PlannerRegistry
+from gcs_backend.planner.vrp_waypoint import VrpWaypointStrategy
 
 
 def main() -> None:
@@ -32,10 +33,14 @@ def main() -> None:
     event_bus = EventBus()
 
     planner_registry = PlannerRegistry()
+    # Registration order matters: PlannerRegistry.get() defaults to the
+    # first-registered strategy for a task_type when none is specified -
+    # Hungarian stays the default, matching prior behavior.
     planner_registry.register(HungarianWaypointStrategy())
+    planner_registry.register(VrpWaypointStrategy())
 
     mission_builder = MissionBuilderRegistry()
-    mission_builder.register("waypoint", build_waypoint_mission)
+    mission_builder.register_route("waypoint", build_waypoint_route)
 
     coordinator = Coordinator(
         registry=registry,

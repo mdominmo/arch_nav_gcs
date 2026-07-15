@@ -1,0 +1,20 @@
+.uas-telemetry-grid__empty {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.uas-telemetry-grid {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.uas-telemetry-grid dt {
+  color: var(--color-text-muted);
+}
+
+.uas-telemetry-grid dd {
+  margin: 0;
+}

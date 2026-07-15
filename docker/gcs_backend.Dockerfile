@@ -26,7 +26,7 @@ COPY centralized_software/arch_nav_gcs/backend /opt/ws/src/backend
 
 WORKDIR /opt/ws
 RUN pip3 install --no-cache-dir \
-      "fastapi>=0.110" "uvicorn[standard]>=0.27" "pydantic>=2" "scipy" "websockets>=12"
+      "fastapi>=0.110" "uvicorn[standard]>=0.27" "pydantic>=2" "scipy" "ortools>=9.9" "websockets>=12"
 
 RUN source /opt/ros/${ROS_DISTRO}/setup.bash && \
     colcon build --packages-select arch_nav_gcs_interfaces gcs_backend

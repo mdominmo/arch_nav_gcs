@@ -1,0 +1,190 @@
+.vehicle-command-panel {
+  position: absolute;
+  top: 90px;
+  right: 12px;
+  bottom: 12px;
+  width: 320px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  overflow-y: auto;
+  z-index: 15;
+}
+
+.vehicle-command-panel__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.vehicle-command-panel__header h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.vehicle-command-panel__close {
+  background: none;
+  border: none;
+  font-size: 1rem;
+  color: var(--color-text-muted);
+}
+
+.vehicle-command-panel__busy {
+  font-size: 0.85rem;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+}
+
+.vehicle-command-panel__busy button {
+  background: var(--color-danger);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 12px;
+  margin-top: 6px;
+}
+
+.vehicle-command-panel__commands {
+  display: flex;
+  gap: 8px;
+}
+
+.vehicle-command-panel__commands button {
+  flex: 1;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 6px 4px;
+  color: var(--color-text);
+  font-size: 0.85rem;
+}
+
+.vehicle-command-panel__commands button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.vehicle-command-panel__kill {
+  color: var(--color-danger) !important;
+  border-color: var(--color-danger) !important;
+}
+
+.vehicle-command-panel__arm-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  padding-top: 8px;
+  border-top: 1px solid var(--color-border);
+}
+
+.vehicle-command-panel__strategy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.vehicle-command-panel__strategy select {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 4px;
+  color: var(--color-text);
+  font-size: 0.8rem;
+}
+
+.vehicle-command-panel__waypoint-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.vehicle-command-panel__waypoint-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 0.8rem;
+}
+
+.vehicle-command-panel__waypoint-list li button {
+  background: none;
+  border: none;
+  color: var(--color-danger);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.vehicle-command-panel__empty {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  margin: 0;
+}
+
+.vehicle-command-panel__add-global {
+  display: flex;
+  gap: 6px;
+}
+
+.vehicle-command-panel__add-global select {
+  flex: 1;
+  min-width: 0;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 4px;
+  color: var(--color-text);
+  font-size: 0.8rem;
+}
+
+.vehicle-command-panel__add-global button {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  color: var(--color-text);
+  font-size: 0.8rem;
+}
+
+.vehicle-command-panel__error {
+  color: var(--color-danger);
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.vehicle-command-panel__footer {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.vehicle-command-panel__send {
+  flex: 1;
+  background: var(--color-accent);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 8px;
+  font-weight: 600;
+}
+
+.vehicle-command-panel__footer button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

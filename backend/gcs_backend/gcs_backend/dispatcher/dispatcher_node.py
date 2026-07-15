@@ -25,10 +25,27 @@ logger = logging.getLogger(__name__)
 
 
 class MissionEvent:
-    def __init__(self, event: str, mission_id: str, detail: str = "") -> None:
+    def __init__(
+        self,
+        event: str,
+        mission_id: str,
+        detail: str = "",
+        operation_type: str | None = None,
+        operation_index: int | None = None,
+        progress_current: float | None = None,
+        progress_target: float | None = None,
+    ) -> None:
         self.event = event  # "accepted" | "rejected" | "progress" | "completed" | "canceled" | "aborted"
         self.mission_id = mission_id
         self.detail = detail
+        # Only populated for "progress" events - mirrors
+        # ExecuteFlightPlan.action's Feedback fields verbatim (see
+        # onboard/managers/arch_nav_ros2_interfaces). For "WAYPOINT_FOLLOWING",
+        # progress_current is the 0-based index of the waypoint just reached.
+        self.operation_type = operation_type
+        self.operation_index = operation_index
+        self.progress_current = progress_current
+        self.progress_target = progress_target
 
 
 def _namespace_for(vehicle_id: str) -> str:
@@ -106,7 +123,15 @@ class DispatcherNode(Node):
             fb = feedback_msg.feedback  # type: ignore[attr-defined]
             self._on_mission_event(
                 vehicle_id,
-                MissionEvent("progress", mission_id, detail=fb.detail),
+                MissionEvent(
+                    "progress",
+                    mission_id,
+                    detail=fb.detail,
+                    operation_type=fb.operation_type,
+                    operation_index=fb.operation_index,
+                    progress_current=fb.progress_current,
+                    progress_target=fb.progress_target,
+                ),
             )
 
         goal_handle = await await_rclpy(

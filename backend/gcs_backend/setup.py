@@ -16,6 +16,7 @@ setup(
         "uvicorn[standard]>=0.27",
         "pydantic>=2",
         "scipy",
+        "ortools>=9.9",
         "websockets>=12",
     ],
     zip_safe=True,

@@ -88,6 +88,19 @@ itself → `VehicleTelemetry.active_mission_id` while the mission is in flight
 → WebSocket `mission_event` messages (`mission_id` field). Use it to
 correlate a REST call with the WebSocket events it produces.
 
+`mission_event` messages with `event == "progress"` also carry
+`ExecuteFlightPlan.action`'s Feedback fields verbatim: `operation_type`,
+`operation_index`, `progress_current`, `progress_target` (all `null` on
+every other event). For `operation_type == "WAYPOINT_FOLLOWING"`,
+`progress_current` is the 0-based index of the waypoint the vehicle just
+reached — this is the real, already-computed
+`MAVSDK::subscribe_mission_progress` signal threaded through
+`dispatcher_node.py`'s `feedback_callback`, not a client-side distance
+calculation. The frontend's `VehiclesContext` exposes it as
+`VehicleState.currentWaypointIndex` (reset to `null` on `"accepted"` and on
+any terminal event), which `MapView` uses to prune the already-traveled
+part of a confirmed plan's route line.
+
 ## 5. Busy-vehicle enforcement
 
 The onboard node's action server (`handle_goal`) is the single source of
@@ -121,6 +134,12 @@ frames: `GLOBAL_WGS84`, `LOCAL_NED`, `LOCAL_ENU`, `BODY_FCS`. Defaults:
 `takeoff.frame = LOCAL_NED`, `change_yaw.frame = BODY_FCS`,
 `waypoints.frame = GLOBAL_WGS84`, `set_roi.frame = GLOBAL_WGS84`.
 
+Multi-stop routes produced by the global planner (§11) reuse this same
+`items: [...]` list unchanged — a `VehicleRoute`'s ordered `stops` are
+flattened into one `waypoints` operation's `items`, in order. No onboard/wire
+schema change was needed for multi-waypoint routing; this is an additive use
+of an already-supported shape, not a new one (see §9).
+
 This schema is **independently implemented in three places** — the
 `arch_nav_json_flight_plan` README/parser (unmodified, used only as a
 template), `arch_nav_flight_plan_executor`'s `FlightPlanParser` (C++, in the
@@ -141,7 +160,15 @@ never modified.
 | GET | `/api/v1/planning/strategies` | List registered `{task_type: [strategy_name, ...]}` |
 | POST | `/api/v1/planning/assign` | Dry-run assignment proposal, does not dispatch |
 | POST | `/api/v1/planning/assign_and_dispatch` | Assign then dispatch each mission; per-vehicle partial-failure results |
+| POST | `/api/v1/planning/confirm` | Dispatch a previously-computed `AssignmentProposal` verbatim (echoed back by the client) — no re-planning; per-vehicle partial-failure results |
 | WS | `/ws/vehicles` | `registry_snapshot` on connect, then `vehicle_telemetry` / `mission_event` pushes |
+
+`assign`/`assign_and_dispatch`'s request body accepts an optional
+`vehicle_count: int | None`, capping how many of the eligible vehicles the
+strategy may use. The caller only ever sends a number — never a
+pre-selected subset of vehicle ids — the strategy itself decides *which*
+ones, as part of the same optimization it already does for routing/
+assignment. See §11.
 
 ## 8. QoS
 
@@ -157,12 +184,85 @@ changing an enum's meaning) must bump its version; additive changes (new
 optional field, new operation type) should not require action/topic name
 changes.
 
-## 10. Future extension points
+The planning-flow DTOs in §11 (`RouteStop`/`VehicleRoute`/`AssignmentProposal`/
+etc.) went through one free breaking redesign (the old single-`task_label`-
+per-vehicle `Assignment` shape was replaced outright, not extended) precisely
+*because* they had zero consumers at the time — nothing in the frontend
+called `/api/v1/planning/*` yet. That is a one-time exception, not a
+precedent: now that the frontend depends on this shape, further changes to
+these DTOs must follow the same breaking-vs-additive discipline as the rest
+of this document.
 
-- **New task types**: register a new `PlanningStrategy` in
-  `gcs_backend.planner.registry.PlannerRegistry` and a matching builder in
-  `gcs_backend.coordinator.mission_builder.MissionBuilderRegistry` — no
-  changes needed to the dispatcher, onboard node, or wire schema.
+## 11. Planning-flow DTOs (`gcs_backend.models.assignment`)
+
+A vehicle is assigned an ordered **route** (one or more stops), not a single
+task — this is what lets a 1-stop Hungarian assignment and an N-stop VRP
+route share one shape:
+
+| Type | Fields | Notes |
+|---|---|---|
+| `RouteStop` | `task_label`, `waypoint`, `order` (0-based), `leg_distance_m` | One stop within a vehicle's route |
+| `VehicleRoute` | `vehicle_id`, `stops: list[RouteStop]`, `total_distance_m` | `stops` must be non-empty and ordered `0..N-1` contiguously (validated) |
+| `ExcludedVehicle` | `vehicle_id`, `reason: "busy" \| "no_telemetry"` | Filtered out **before** reaching the planning strategy — never offered a route at all |
+| `PlanResult` | `routes`, `unassigned_vehicle_ids`, `unassigned_task_labels` | Pure output of `PlanningStrategy.plan()` — no orchestration metadata, a strategy cannot fabricate a `proposal_id` or `excluded_vehicles` |
+| `AssignmentProposal` | `proposal_id`, `task_type`, `strategy`, `generated_at`, `routes`, `unassigned_vehicle_ids`, `unassigned_task_labels`, `excluded_vehicles` | Coordinator-authored envelope (`PlanResult` + metadata), returned by `POST /assign`. A `vehicle_id` appears in exactly one of `routes`/`excluded_vehicles`/`unassigned_vehicle_ids` (validated) |
+| `ProposalDispatchResult` | `proposal_id`, `results: list[DispatchResult]` | Returned by both `POST /assign_and_dispatch` and `POST /confirm` |
+
+`unassigned_vehicle_ids` vs `excluded_vehicles` answer different questions:
+"the strategy considered this vehicle and gave it nothing" vs "this vehicle
+was never offered to the strategy at all" (busy, or no telemetry yet).
+
+**Preview-then-confirm, without re-planning**: `POST /assign` is a pure dry
+run (`Coordinator.propose_assignment`, no dispatch side effects). The client
+is expected to render that `AssignmentProposal` for operator review, then
+echo it back **verbatim** to `POST /confirm`
+(`Coordinator.dispatch_proposal`), which dispatches each `VehicleRoute`
+exactly as previewed — it does not re-derive the assignment from the
+original `tasks`/`vehicle_ids`, so the dispatched plan can never silently
+differ from what was shown. Each `RouteStop` already carries its resolved
+`Waypoint`, so no join back to the original task list is needed either.
+Staleness between preview and confirm (e.g. a vehicle went busy in the
+interim) is still caught — per vehicle, not all-or-nothing — by
+`dispatch_mission`'s real action-goal accept/reject round-trip (§5); this is
+never bypassed.
+
+Two `PlanningStrategy` implementations exist today, both `task_type="waypoint"`
+so they share one `MissionBuilderRegistry` builder (`build_waypoint_route`):
+- `hungarian` (`HungarianWaypointStrategy`) — 1:1 bipartite matching
+  (`scipy.optimize.linear_sum_assignment`, cost = haversine distance),
+  produces single-stop routes, can leave leftovers on either side.
+- `vrp` (`VrpWaypointStrategy`) — Google OR-Tools routing solver
+  (`ortools.constraint_solver.pywrapcp`), partitions and orders *every* task
+  across the eligible fleet into open (no-return-leg) multi-stop routes; task
+  nodes are mandatory (no `AddDisjunction`), so it never leaves a task
+  unassigned as long as at least one vehicle is eligible.
+
+`PlanningStrategy.plan()` takes an optional `vehicle_count: int | None` -
+when given, it caps how many of the eligible vehicles the plan may use,
+with the strategy itself choosing which ones as part of its own
+optimization criteria (never a frontend pre-filter):
+- `HungarianWaypointStrategy` computes the same full optimal matching as
+  always, then keeps only its `vehicle_count` cheapest pairs (the rest fall
+  through to `unassigned_vehicle_ids`/`unassigned_task_labels`, same as any
+  other leftover).
+- `VrpWaypointStrategy` adds a hard constraint to the CP model — a vehicle
+  is "used" iff its route's first hop doesn't go straight to its own end
+  node, and the sum of those booleans across all vehicles is constrained to
+  `<= vehicle_count` (`solver.MakeIsDifferentCstVar` + `solver.Add`). This
+  is an exact cap the solver satisfies while still minimizing total
+  distance, not a soft nudge via fixed per-vehicle costs.
+
+## 12. Future extension points
+
+- **New planning strategies**: register a new `PlanningStrategy` in
+  `gcs_backend.planner.registry.PlannerRegistry`. Registration order in
+  `main.py` sets the default (`PlannerRegistry.get()` returns the
+  first-registered strategy for a `task_type` when none is specified) —
+  `hungarian` is registered before `vrp` so it stays the default.
+- **New task types**: also register a matching builder in
+  `gcs_backend.coordinator.mission_builder.MissionBuilderRegistry` via
+  `register_route(task_type, builder)` — no changes needed to the
+  dispatcher, onboard node, or wire schema.
 - **New operation types**: `ExecuteFlightPlan.Feedback`'s generic
   `progress_current`/`progress_target`/`detail` fields already accommodate
   operation types beyond takeoff/waypoints without a message-shape change;

@@ -1,41 +1,37 @@
 """Hungarian-assignment strategy for the 'waypoint' task type: assigns each
 UAV to at most one waypoint task, minimizing total great-circle distance.
+Produces single-stop VehicleRoutes so its output shares the exact same shape
+as VrpWaypointStrategy's multi-stop routes - see planner/base.py.
 """
 from __future__ import annotations
 
-import math
-
 from scipy.optimize import linear_sum_assignment
 
-from gcs_backend.models.assignment import AssignmentProposal, Assignment, Task, VehicleSnapshot
+from gcs_backend.models.assignment import PlanResult, RouteStop, Task, VehicleRoute, VehicleSnapshot
 from gcs_backend.planner.base import PlanningStrategy
-
-_EARTH_RADIUS_M = 6_371_000.0
-
-
-def _haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    phi1, phi2 = math.radians(lat1), math.radians(lat2)
-    dphi = math.radians(lat2 - lat1)
-    dlambda = math.radians(lon2 - lon1)
-    a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2) ** 2
-    return 2 * _EARTH_RADIUS_M * math.asin(min(1.0, math.sqrt(a)))
+from gcs_backend.planner.geo import haversine_m
 
 
 class HungarianWaypointStrategy(PlanningStrategy):
     name = "hungarian"
     task_type = "waypoint"
 
-    def plan(self, vehicles: list[VehicleSnapshot], tasks: list[Task]) -> AssignmentProposal:
+    def plan(
+        self,
+        vehicles: list[VehicleSnapshot],
+        tasks: list[Task],
+        vehicle_count: int | None = None,
+    ) -> PlanResult:
         if not vehicles or not tasks:
-            return AssignmentProposal(
-                assignments=[],
+            return PlanResult(
+                routes=[],
                 unassigned_vehicle_ids=[v.vehicle_id for v in vehicles],
                 unassigned_task_labels=[t.label for t in tasks],
             )
 
         cost = [
             [
-                _haversine_m(
+                haversine_m(
                     v.latitude, v.longitude, t.waypoint.latitude, t.waypoint.longitude
                 )
                 for t in tasks
@@ -44,21 +40,37 @@ class HungarianWaypointStrategy(PlanningStrategy):
         ]
 
         row_idx, col_idx = linear_sum_assignment(cost)
+        pairs = sorted(zip(row_idx, col_idx), key=lambda rc: cost[rc[0]][rc[1]])
 
-        assignments = [
-            Assignment(
+        # linear_sum_assignment already finds the globally cheapest complete
+        # matching; when capped to vehicle_count, keeping its N cheapest
+        # pairs is the matching-consistent way to pick "the best N" - the
+        # rest fall through to unassigned_vehicle_ids/unassigned_task_labels
+        # below exactly like any other leftover.
+        if vehicle_count is not None and vehicle_count < len(pairs):
+            pairs = pairs[:vehicle_count]
+
+        routes = [
+            VehicleRoute(
                 vehicle_id=vehicles[r].vehicle_id,
-                task_label=tasks[c].label,
-                cost=cost[r][c],
+                stops=[
+                    RouteStop(
+                        task_label=tasks[c].label,
+                        waypoint=tasks[c].waypoint,
+                        order=0,
+                        leg_distance_m=cost[r][c],
+                    )
+                ],
+                total_distance_m=cost[r][c],
             )
-            for r, c in zip(row_idx, col_idx)
+            for r, c in pairs
         ]
 
-        assigned_vehicle_ids = {a.vehicle_id for a in assignments}
-        assigned_task_labels = {a.task_label for a in assignments}
+        assigned_vehicle_ids = {route.vehicle_id for route in routes}
+        assigned_task_labels = {route.stops[0].task_label for route in routes}
 
-        return AssignmentProposal(
-            assignments=assignments,
+        return PlanResult(
+            routes=routes,
             unassigned_vehicle_ids=[
                 v.vehicle_id for v in vehicles if v.vehicle_id not in assigned_vehicle_ids
             ],

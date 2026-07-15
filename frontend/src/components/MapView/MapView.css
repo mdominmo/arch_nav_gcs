@@ -29,13 +29,20 @@
   outline-offset: 1px;
 }
 
+/* Dimmed (not hidden) while a plan preview is active - route-stop badges
+   become the primary read, the base waypoint stays visible/editable in case
+   the preview is discarded. */
+.map-waypoint-marker--planned {
+  opacity: 0.35;
+}
+
 .map-vehicle-marker {
-  width: 22px;
-  height: 22px;
+  width: 34px;
+  height: 34px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.1rem;
+  font-size: 1.8rem;
   color: var(--color-success);
   cursor: pointer;
   filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
@@ -46,5 +53,36 @@
 }
 
 .map-vehicle-marker--selected {
-  transform: scale(1.4);
+  transform: scale(1.25);
+}
+
+.map-route-stop-marker {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 700;
+  font-size: 0.7rem;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  border: 1.5px solid white;
+}
+
+/* Rounded square - deliberately distinct from the teardrop-shaped global
+   waypoint marker and the circular route-stop badge, so a per-vehicle
+   direct-command waypoint is never confused with either. */
+.map-vehicle-waypoint-marker {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 700;
+  font-size: 0.7rem;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  border: 2px dashed white;
 }

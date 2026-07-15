@@ -1,0 +1,138 @@
+.current-operations-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.current-operations-panel__empty {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.current-operations-panel__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.current-operations-panel__item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+}
+
+.current-operations-panel__item--selected {
+  border-color: var(--color-accent);
+}
+
+.current-operations-panel__name {
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+.current-operations-panel__overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 30;
+}
+
+.current-operations-panel__popup {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  padding: 14px;
+  width: 360px;
+  max-width: 90vw;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.current-operations-panel__popup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.current-operations-panel__popup-close {
+  background: none;
+  border: none;
+  font-size: 1rem;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.current-operations-panel__detail {
+  font-size: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.current-operations-panel__detail-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.current-operations-panel__log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+  max-height: 160px;
+  overflow-y: auto;
+}
+
+.current-operations-panel__event {
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.current-operations-panel__event-detail {
+  color: var(--color-text-muted);
+}
+
+.current-operations-panel__vehicle-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+}
+
+.current-operations-panel__vehicle-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+
+.current-operations-panel__dispatch-ok {
+  color: var(--color-success);
+}
+
+.current-operations-panel__dispatch-fail {
+  color: var(--color-danger);
+}

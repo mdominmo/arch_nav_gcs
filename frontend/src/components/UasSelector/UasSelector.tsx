@@ -1,11 +1,7 @@
 import { useVehicles } from "../../state/VehiclesContext";
 import "./UasSelector.css";
 
-interface UasSelectorProps {
-  onOpenPopup: (vehicleId: string) => void;
-}
-
-export function UasSelector({ onOpenPopup }: UasSelectorProps) {
+export function UasSelector() {
   const { vehicleIds, vehicles, selectedVehicleId, selectVehicle } = useVehicles();
 
   return (
@@ -19,10 +15,7 @@ export function UasSelector({ onOpenPopup }: UasSelectorProps) {
             <li
               key={id}
               className={`uas-selector__item ${id === selectedVehicleId ? "uas-selector__item--selected" : ""}`}
-              onClick={() => {
-                selectVehicle(id);
-                onOpenPopup(id);
-              }}
+              onClick={() => selectVehicle(id)}
             >
               <span className="uas-selector__name">{id}</span>
               <span className={`badge ${v.isBusy ? "badge--busy" : v.hasTelemetry ? "badge--idle" : "badge--error"}`}>

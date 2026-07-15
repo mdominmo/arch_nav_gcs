@@ -1,0 +1,282 @@
+.swarm-operations-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.swarm-operations-panel__content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) 1px minmax(18rem, 1fr);
+  gap: 16px;
+  flex: 1;
+  min-height: 0;
+}
+
+.swarm-operations-panel__planner,
+.swarm-operations-panel__planned {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.swarm-operations-panel__toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.swarm-operations-panel__toolbar select,
+.swarm-operations-panel__toolbar button {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  color: var(--color-text);
+  font-size: 0.85rem;
+}
+
+.swarm-operations-panel__slider {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+/* Far right of the toolbar row, same as the other controls, just pushed to
+   the end via auto margin rather than a separate row/section. */
+.swarm-operations-panel__plan-button {
+  margin-left: auto;
+}
+
+.swarm-operations-panel__planning-error {
+  color: var(--color-danger);
+  font-size: 0.8rem;
+  margin: 0;
+}
+
+.swarm-operations-panel__waypoint-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.swarm-operations-panel__empty {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.swarm-operations-panel__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.swarm-operations-panel__chip {
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  padding: 1px 8px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--color-accent);
+  cursor: pointer;
+  line-height: 1.6;
+}
+
+.swarm-operations-panel__chip--selected {
+  border-color: var(--color-accent);
+  background: color-mix(in srgb, var(--color-accent) 15%, transparent);
+}
+
+.swarm-operations-panel__item {
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  cursor: pointer;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.swarm-operations-panel__item--selected {
+  border-color: var(--color-accent);
+}
+
+.swarm-operations-panel__label {
+  font-weight: 700;
+  color: var(--color-accent);
+  width: 18px;
+}
+
+.swarm-operations-panel__fields {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+}
+
+.swarm-operations-panel__fields label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.7rem;
+  color: var(--color-text-muted);
+  flex: 1;
+}
+
+.swarm-operations-panel__fields input {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  padding: 2px 4px;
+  color: var(--color-text);
+  width: 100%;
+}
+
+.swarm-operations-panel__divider {
+  width: 1px;
+  background: var(--color-border);
+  align-self: stretch;
+}
+
+.swarm-operations-panel__planned {
+  overflow-y: auto;
+}
+
+.swarm-operations-panel__planned-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.swarm-operations-panel__planned-header h4 {
+  margin: 0;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+
+.swarm-operations-panel__planned-header button {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  color: var(--color-text);
+  font-size: 0.85rem;
+}
+
+.swarm-operations-panel__plans {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.swarm-operations-panel__card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 8px;
+}
+
+.swarm-operations-panel__card--confirmed {
+  border-color: var(--color-success);
+}
+
+.swarm-operations-panel__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.swarm-operations-panel__summary {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  margin: 0;
+  flex: 1;
+}
+
+.swarm-operations-panel__id {
+  font-family: monospace;
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.swarm-operations-panel__command-btn {
+  background: var(--color-accent);
+  border: 1px solid var(--color-accent);
+  border-radius: 6px;
+  padding: 4px 10px;
+  color: #fff;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+.swarm-operations-panel__routes,
+.swarm-operations-panel__excluded,
+.swarm-operations-panel__dispatch-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.8rem;
+}
+
+.swarm-operations-panel__routes li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swarm-operations-panel__color-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.swarm-operations-panel__excluded li {
+  color: var(--color-warning);
+}
+
+.swarm-operations-panel__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.swarm-operations-panel__actions button {
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  color: var(--color-text);
+  font-size: 0.85rem;
+}
+
+.swarm-operations-panel__dispatch-ok {
+  color: var(--color-success);
+}
+
+.swarm-operations-panel__dispatch-fail {
+  color: var(--color-danger);
+}
+
+@media (max-width: 1100px) {
+  .swarm-operations-panel__content {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .swarm-operations-panel__divider {
+    width: auto;
+    height: 1px;
+  }
+}

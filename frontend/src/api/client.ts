@@ -3,6 +3,7 @@ import type {
   CancelResult,
   DispatchResult,
   MissionPlan,
+  ProposalDispatchResult,
   Task,
   VehicleDetail,
   VehicleSummary,
@@ -56,10 +57,22 @@ export const api = {
 
   listStrategies: () => request<Record<string, string[]>>("/api/v1/planning/strategies"),
 
-  proposeAssignment: (taskType: string, vehicleIds: string[], tasks: Task[], strategy?: string) =>
+  proposeAssignment: (
+    taskType: string,
+    vehicleIds: string[],
+    tasks: Task[],
+    strategy?: string,
+    vehicleCount?: number
+  ) =>
     request<AssignmentProposal>("/api/v1/planning/assign", {
       method: "POST",
-      body: JSON.stringify({ task_type: taskType, vehicle_ids: vehicleIds, tasks, strategy: strategy ?? null }),
+      body: JSON.stringify({
+        task_type: taskType,
+        vehicle_ids: vehicleIds,
+        tasks,
+        strategy: strategy ?? null,
+        vehicle_count: vehicleCount ?? null,
+      }),
     }),
 
   assignAndDispatch: (taskType: string, vehicleIds: string[], tasks: Task[], strategy?: string) =>
@@ -70,6 +83,14 @@ export const api = {
         body: JSON.stringify({ task_type: taskType, vehicle_ids: vehicleIds, tasks, strategy: strategy ?? null }),
       }
     ),
+
+  // Dispatches a previously-computed AssignmentProposal verbatim - no
+  // re-planning. Echo back exactly what POST /assign returned.
+  confirmProposal: (proposal: AssignmentProposal) =>
+    request<ProposalDispatchResult>("/api/v1/planning/confirm", {
+      method: "POST",
+      body: JSON.stringify({ proposal }),
+    }),
 };
 
 export { ApiError };

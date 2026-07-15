@@ -26,6 +26,12 @@ export interface VehicleState {
   activeMissionId: string | null;
   telemetry: TelemetryDTO | null;
   events: MissionEventLogEntry[];
+  // 0-based index of the last waypoint reached by the vehicle's current
+  // WAYPOINT_FOLLOWING operation - null when no such operation is active.
+  // Derived straight from ExecuteFlightPlan.action's live Feedback (no
+  // client-side distance/proximity calculation), used by MapView to prune
+  // the already-traveled part of a confirmed plan's route line.
+  currentWaypointIndex: number | null;
 }
 
 interface VehiclesContextValue {
@@ -34,7 +40,10 @@ interface VehiclesContextValue {
   wsStatus: WsStatus;
   selectedVehicleId: string | null;
   selectVehicle: (id: string | null) => void;
-  dispatchMission: (vehicleId: string, plan: MissionPlan) => Promise<{ accepted: boolean; reason?: string | null }>;
+  dispatchMission: (
+    vehicleId: string,
+    plan: MissionPlan
+  ) => Promise<{ accepted: boolean; reason?: string | null; mission_id: string }>;
   cancelMission: (vehicleId: string) => Promise<{ accepted: boolean; reason?: string | null }>;
 }
 
@@ -50,6 +59,7 @@ function summaryToState(prev: VehicleState | undefined, summary: VehicleSummary)
     activeMissionId: summary.active_mission_id,
     telemetry: prev?.telemetry ?? null,
     events: prev?.events ?? [],
+    currentWaypointIndex: prev?.currentWaypointIndex ?? null,
   };
 }
 
@@ -105,6 +115,7 @@ export function VehiclesProvider({ children }: { children: ReactNode }) {
             activeMissionId: msg.data.active_mission_id || null,
             telemetry: msg.data,
             events: existing?.events ?? [],
+            currentWaypointIndex: existing?.currentWaypointIndex ?? null,
           };
           return { ...prev, [msg.vehicle_id]: state };
         });
@@ -127,6 +138,18 @@ export function VehiclesProvider({ children }: { children: ReactNode }) {
           };
           const events = [entry, ...existing.events].slice(0, MAX_EVENTS_PER_VEHICLE);
           const terminal = ["completed", "canceled", "aborted", "rejected"].includes(msg.event);
+
+          let currentWaypointIndex = existing.currentWaypointIndex;
+          if (msg.event === "accepted" || terminal) {
+            currentWaypointIndex = null;
+          } else if (
+            msg.event === "progress" &&
+            msg.operation_type === "WAYPOINT_FOLLOWING" &&
+            typeof msg.progress_current === "number"
+          ) {
+            currentWaypointIndex = Math.floor(msg.progress_current);
+          }
+
           return {
             ...prev,
             [msg.vehicle_id]: {
@@ -134,6 +157,7 @@ export function VehiclesProvider({ children }: { children: ReactNode }) {
               events,
               activeMissionId: terminal ? null : existing.activeMissionId,
               isBusy: terminal ? false : existing.isBusy,
+              currentWaypointIndex,
             },
           };
         });
@@ -145,7 +169,7 @@ export function VehiclesProvider({ children }: { children: ReactNode }) {
 
   const dispatchMission = useCallback(async (vehicleId: string, plan: MissionPlan) => {
     const result = await api.dispatchMission(vehicleId, plan);
-    return { accepted: result.accepted, reason: result.reason };
+    return { accepted: result.accepted, reason: result.reason, mission_id: result.mission_id };
   }, []);
 
   const cancelMission = useCallback(async (vehicleId: string) => {

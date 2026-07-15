@@ -114,16 +114,39 @@ export interface Task {
   task_type?: string;
 }
 
-export interface Assignment {
-  vehicle_id: string;
+// A vehicle is assigned an ordered VehicleRoute (one or more RouteStops)
+// rather than a single task, so a 1-stop Hungarian assignment and an N-stop
+// VRP route share the exact same shape - see docs/topics.md.
+export interface RouteStop {
   task_label: string;
-  cost: number;
+  waypoint: Waypoint;
+  order: number; // 0-based position within the vehicle's route
+  leg_distance_m: number;
 }
 
+export interface VehicleRoute {
+  vehicle_id: string;
+  stops: RouteStop[];
+  total_distance_m: number;
+}
+
+export interface ExcludedVehicle {
+  vehicle_id: string;
+  reason: "busy" | "no_telemetry";
+}
+
+// Coordinator-authored envelope returned by POST /assign; echo it back
+// verbatim to POST /confirm so the dispatched plan can never differ from
+// the one previewed.
 export interface AssignmentProposal {
-  assignments: Assignment[];
+  proposal_id: string;
+  task_type: string;
+  strategy: string;
+  generated_at: string;
+  routes: VehicleRoute[];
   unassigned_vehicle_ids: string[];
   unassigned_task_labels: string[];
+  excluded_vehicles: ExcludedVehicle[];
 }
 
 export interface DispatchResult {
@@ -131,6 +154,11 @@ export interface DispatchResult {
   vehicle_id: string;
   mission_id: string;
   reason?: string | null;
+}
+
+export interface ProposalDispatchResult {
+  proposal_id: string;
+  results: DispatchResult[];
 }
 
 export interface CancelResult {
@@ -148,4 +176,12 @@ export type WsMessage =
       mission_id: string;
       event: "accepted" | "rejected" | "progress" | "completed" | "canceled" | "aborted";
       detail: string;
+      // Only populated for "progress" events - mirrors
+      // ExecuteFlightPlan.action's Feedback verbatim. For
+      // operation_type === "WAYPOINT_FOLLOWING", progress_current is the
+      // 0-based index of the waypoint just reached.
+      operation_type?: string | null;
+      operation_index?: number | null;
+      progress_current?: number | null;
+      progress_target?: number | null;
     };
