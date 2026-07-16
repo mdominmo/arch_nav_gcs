@@ -7,8 +7,8 @@ def _vehicle(vehicle_id: str, lat: float, lon: float) -> VehicleSnapshot:
     return VehicleSnapshot(vehicle_id=vehicle_id, latitude=lat, longitude=lon)
 
 
-def _task(label: str, lat: float, lon: float) -> Task:
-    return Task(label=label, waypoint=Waypoint(latitude=lat, longitude=lon, altitude=10.0))
+def _task(label: str, lat: float, lon: float, priority: int = 0) -> Task:
+    return Task(label=label, waypoint=Waypoint(latitude=lat, longitude=lon, altitude=10.0), priority=priority)
 
 
 def test_empty_vehicles_or_tasks_yields_no_routes():
@@ -92,3 +92,67 @@ def test_vehicle_count_at_or_above_full_matching_is_a_no_op():
     result = HungarianWaypointStrategy().plan(vehicles, tasks, vehicle_count=5)
 
     assert len(result.routes) == 2
+
+
+def test_equal_priority_falls_back_to_nearest_distance():
+    # Same priority (the default) on every task must behave exactly like
+    # the pre-priority implementation: fewer vehicles than tasks, the
+    # farthest task is the one left unassigned.
+    vehicles = [_vehicle("1", 0.0, 0.0), _vehicle("2", 10.0, 10.0)]
+    tasks = [_task("A", 0.01, 0.01), _task("B", 10.01, 10.01), _task("C", 50.0, 50.0)]
+
+    result = HungarianWaypointStrategy().plan(vehicles, tasks)
+
+    assert len(result.routes) == 2
+    assert result.unassigned_task_labels == ["C"]
+
+
+def test_higher_priority_task_wins_a_vehicle_over_a_closer_lower_priority_task():
+    # C is priority 0 (highest) despite being far away; A and B are
+    # priority 1 and closer. With only 2 vehicles for 3 tasks, C must be
+    # covered and one of the closer-but-lower-priority tasks must not be.
+    vehicles = [_vehicle("1", 0.0, 0.0), _vehicle("2", 1.0, 1.0)]
+    tasks = [
+        _task("A", 0.01, 0.01, priority=1),
+        _task("B", 1.01, 1.01, priority=1),
+        _task("C", 50.0, 50.0, priority=0),
+    ]
+
+    result = HungarianWaypointStrategy().plan(vehicles, tasks)
+
+    assigned_labels = {r.stops[0].task_label for r in result.routes}
+    assert "C" in assigned_labels
+    assert len(result.routes) == 2
+    assert len(result.unassigned_task_labels) == 1
+
+
+def test_lower_priority_tier_only_gets_leftover_vehicles():
+    # Priority-0 tasks are matched first against all vehicles; whatever
+    # vehicles remain (if any) then get offered to priority-1 tasks - a
+    # priority-1 task can never bump a priority-0 task out of a vehicle.
+    vehicles = [_vehicle("1", 0.0, 0.0), _vehicle("2", 1.0, 1.0), _vehicle("3", 2.0, 2.0)]
+    tasks = [
+        _task("A", 0.01, 0.01, priority=0),
+        _task("B", 1.01, 1.01, priority=0),
+        _task("C", 2.01, 2.01, priority=1),
+    ]
+
+    result = HungarianWaypointStrategy().plan(vehicles, tasks)
+
+    assert len(result.routes) == 3
+    by_vehicle = {r.vehicle_id: r.stops[0].task_label for r in result.routes}
+    assert by_vehicle["1"] == "A"
+    assert by_vehicle["2"] == "B"
+    assert by_vehicle["3"] == "C"
+
+
+def test_vehicle_count_cap_is_spent_on_higher_priority_tier_first():
+    vehicles = [_vehicle("1", 0.0, 0.0), _vehicle("2", 1.0, 1.0), _vehicle("3", 2.0, 2.0)]
+    tasks = [_task("A", 0.01, 0.01, priority=0), _task("B", 1.01, 1.01, priority=1)]
+
+    result = HungarianWaypointStrategy().plan(vehicles, tasks, vehicle_count=1)
+
+    assert len(result.routes) == 1
+    assert result.routes[0].stops[0].task_label == "A"
+    assert result.unassigned_task_labels == ["B"]
+    assert set(result.unassigned_vehicle_ids) == {"2", "3"}

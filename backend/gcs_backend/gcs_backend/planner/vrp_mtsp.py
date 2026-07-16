@@ -1,10 +1,21 @@
-"""VRP (vehicle routing) strategy for the 'waypoint' task type: partitions
-and orders all waypoints across the available UAVs into multi-stop routes,
-using Google OR-Tools' constraint-programming routing solver. Unlike
-HungarianWaypointStrategy (at most 1 waypoint per vehicle, leftovers allowed),
-this strategy's job is to cover every task - routes are built and left
-mandatory (no AddDisjunction/skip penalty), so as long as at least one
-vehicle is eligible, every task lands in some vehicle's route.
+"""mTSP (min-max, load-balanced) strategy for the 'waypoint' task type:
+partitions and orders all waypoints across the available UAVs into
+multi-stop routes using Google OR-Tools, the same as the strategy this one
+replaces, but with an added load-balancing term so the whole eligible
+fleet gets used instead of the min-sum objective collapsing everything
+onto whichever single vehicle has the shortest total tour.
+
+Objective: minimize sum_v L_v + lambda * (max_v L_v - min_v L_v) - the
+classic min-sum VRP objective (sum_v L_v) plus a term proportional to the
+spread between the longest and shortest route, implemented via OR-Tools'
+"global span cost coefficient" (RoutingDimension.SetGlobalSpanCostCoefficient
+on a Distance dimension). lambda is set to the number of eligible vehicles
+so the two terms stay comparable in magnitude regardless of fleet size.
+See docs/topics.md §11 for the full derivation and the references this is
+grounded in (France, Gendreau, Laporte & Muller 1995 for the min-max mTSP
+objective; Bertazzi, Golden & Wang 2015 for why plain min-sum leaves
+vehicles idle; Avellar et al. 2015 for the same objective applied to
+multi-UAV routing specifically).
 
 Routes are "open" (no return-to-start leg, since these are one-way patrol
 routes, not round trips): every vehicle's route starts at its own live
@@ -22,6 +33,10 @@ from gcs_backend.planner.geo import haversine_m
 
 _SOLVE_TIME_LIMIT_S = 5
 _DUMMY_END = 0
+# Generous per-vehicle cumulative-distance cap for the Distance dimension -
+# purely to give OR-Tools a finite upper bound to work with, never meant to
+# be a binding constraint (no real mission approaches 100,000 km).
+_MAX_ROUTE_DISTANCE_M = 10**8
 
 
 def _is_different_cst_var(solver: pywrapcp.Solver, lhs, rhs):
@@ -36,8 +51,8 @@ def _is_different_cst_var(solver: pywrapcp.Solver, lhs, rhs):
     return solver.IsDifferentCstVar(lhs, rhs)
 
 
-class VrpWaypointStrategy(PlanningStrategy):
-    name = "vrp"
+class VrpMTSPStrategy(PlanningStrategy):
+    name = "VRP mTSP"
     task_type = "waypoint"
 
     def plan(
@@ -45,7 +60,12 @@ class VrpWaypointStrategy(PlanningStrategy):
         vehicles: list[VehicleSnapshot],
         tasks: list[Task],
         vehicle_count: int | None = None,
+        formation_diameter_m: float | None = None,
     ) -> PlanResult:
+        # formation_diameter_m: unused - task partitioning already keeps
+        # every vehicle on a distinct waypoint at any given time, so there's
+        # no convergence to space out (see PlanningStrategy.plan docstring,
+        # contrast with VrpMinSumStrategy).
         if not vehicles or not tasks or (vehicle_count is not None and vehicle_count <= 0):
             return PlanResult(
                 routes=[],
@@ -84,6 +104,20 @@ class VrpWaypointStrategy(PlanningStrategy):
 
         transit_callback_index = routing.RegisterTransitCallback(distance_callback)
         routing.SetArcCostEvaluatorOfAllVehicles(transit_callback_index)
+
+        # Load-balancing term: penalize the spread between the longest and
+        # shortest route by lambda = num_vehicles (see module docstring).
+        # start_cumul_to_zero=True since every vehicle's route starts fresh
+        # at its own live position, not a shared depot.
+        distance_dimension_name = "Distance"
+        routing.AddDimension(
+            transit_callback_index,
+            0,  # no slack
+            _MAX_ROUTE_DISTANCE_M,
+            True,  # start cumul to zero
+            distance_dimension_name,
+        )
+        routing.GetDimensionOrDie(distance_dimension_name).SetGlobalSpanCostCoefficient(num_vehicles)
 
         # Task nodes are left mandatory (no AddDisjunction) - VRP must cover
         # every waypoint, it never leaves leftovers the way Hungarian can.

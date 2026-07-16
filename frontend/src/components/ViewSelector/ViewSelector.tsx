@@ -10,10 +10,14 @@ export function ViewSelector() {
 
   return (
     <header className="view-selector">
-      <div className="view-selector__title">arch_nav GCS</div>
+      <div className="view-selector__title">Arch Swarm Ground Control Station</div>
 
       <div className={`view-selector__ws-status view-selector__ws-status--${wsStatus}`}>
-        {wsStatus === "open" ? "Connected" : wsStatus === "connecting" ? "Connecting…" : "Disconnected"}
+        {wsStatus === "open"
+          ? "Backend connected"
+          : wsStatus === "connecting"
+            ? "Connecting to backend…"
+            : "Backend disconnected"}
       </div>
 
       <div className="view-selector__actions">

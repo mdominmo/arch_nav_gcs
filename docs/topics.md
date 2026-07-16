@@ -170,6 +170,10 @@ pre-selected subset of vehicle ids — the strategy itself decides *which*
 ones, as part of the same optimization it already does for routing/
 assignment. See §11.
 
+It also accepts an optional `formation_diameter_m: float | None`, consumed
+only by the `VRP min-sum` strategy (see §11) — ignored by every other
+strategy.
+
 ## 8. QoS
 
 Telemetry publisher uses `rclcpp::QoS(5)` (reliable, depth 5, not
@@ -226,16 +230,79 @@ interim) is still caught — per vehicle, not all-or-nothing — by
 `dispatch_mission`'s real action-goal accept/reject round-trip (§5); this is
 never bypassed.
 
-Two `PlanningStrategy` implementations exist today, both `task_type="waypoint"`
+`Task` (`gcs_backend.models.assignment`) carries `label`, `waypoint`,
+`task_type`, and `priority: int = 0` — 0 is highest priority, larger numbers
+are lower priority. Only `HungarianWaypointStrategy` consults it today;
+`VrpMinSumStrategy` and `VrpMTSPStrategy` ignore it since neither ever
+leaves a task unassigned in the first place.
+
+Three `PlanningStrategy` implementations exist today, all `task_type="waypoint"`
 so they share one `MissionBuilderRegistry` builder (`build_waypoint_route`):
 - `hungarian` (`HungarianWaypointStrategy`) — 1:1 bipartite matching
   (`scipy.optimize.linear_sum_assignment`, cost = haversine distance),
-  produces single-stop routes, can leave leftovers on either side.
-- `vrp` (`VrpWaypointStrategy`) — Google OR-Tools routing solver
+  produces single-stop routes, can leave leftovers on either side. When
+  tasks outnumber eligible vehicles, tasks are matched in ascending
+  `priority` tiers: all priority-0 tasks compete for vehicles first (an
+  optimal distance matching among themselves), then whatever vehicles are
+  still free are offered to priority-1 tasks, and so on — a lower-priority
+  task can never take a vehicle a higher-priority task still needs. Within
+  one tier (including the common case where every task shares the default
+  priority) selection is purely distance-optimal, unchanged from before
+  priority existed.
+- `VRP min-sum` (`VrpMinSumStrategy`) — computes ONE distance-optimal open
+  tour through every waypoint (an OR-Tools single-vehicle open TSP with
+  mandatory visits, starting from the centroid of the eligible fleet), then
+  sends *every* selected vehicle along that same tour in a rigid formation:
+  each vehicle occupies a fixed slot on a circle of `formation_diameter_m`
+  centered on each waypoint (including the final one, so the landing point
+  is spaced out too), computed via the great-circle "destination point given
+  bearing and distance" formula (`planner/geo.destination_point`). This is
+  what "min-sum" always optimized (the single shared tour minimizes total
+  distance) — the difference from before is that the whole selected fleet
+  now flies it together instead of only the nearest vehicle, leaving the
+  rest idle. With a single vehicle in the formation, or `formation_diameter_m
+  <= 0`, no offset is applied (identical to the un-formationed waypoint).
+- `VRP mTSP` (`VrpMTSPStrategy`) — Google OR-Tools routing solver
   (`ortools.constraint_solver.pywrapcp`), partitions and orders *every* task
   across the eligible fleet into open (no-return-leg) multi-stop routes; task
   nodes are mandatory (no `AddDisjunction`), so it never leaves a task
-  unassigned as long as at least one vehicle is eligible.
+  unassigned as long as at least one vehicle is eligible. Unlike a plain
+  min-sum VRP (which has no term discouraging concentrating every task onto
+  a single vehicle — see below), this strategy adds a load-balancing term to
+  the objective: minimize `sum_v L_v + lambda * (max_v L_v - min_v L_v)`,
+  where `L_v` is vehicle `v`'s route length. The second term is implemented
+  via OR-Tools' `RoutingDimension.SetGlobalSpanCostCoefficient` on a
+  `Distance` dimension, with `lambda = len(vehicles)` (the eligible fleet
+  size) so the two terms stay comparable in magnitude regardless of fleet
+  size. This is the standard **min-max mTSP** formulation for parallel
+  multi-agent routing — a plain min-sum objective has no guarantee of using
+  more than one vehicle (França, Gendreau, Laporte & Müller, "The
+  m-traveling salesman problem with minmax objective", *Transportation
+  Science* 29(3), 1995; Bertazzi, Golden & Wang, "Min–max vs. min–sum
+  vehicle routing: A worst-case analysis", *European Journal of Operational
+  Research* 240(2), 2015, quantify exactly this pathology). The same
+  objective applied specifically to multi-UAV routing is in Avellar,
+  Pereira, Pimenta & Iscold, "Multi-UAV Routing for Area Coverage and Remote
+  Sensing with Minimum Time", *Sensors* 15(11), 2015. This span-coefficient
+  penalty is a soft balance, not a hard "minimize the max" objective — OR-
+  Tools' local-search metaheuristics need a non-degenerate gradient signal,
+  which a hard min-max lacks (many solutions tie on the same max value).
+
+  This balancing objective assumes a **homogeneous cruise speed across the
+  fleet** — distance-span and time-span are only equivalent when every
+  vehicle flies at the same speed (the shared speed constant cancels out of
+  both the max and the min terms). This holds for the fleet as configured
+  today: both `arch_nav_mavsdk_px4_driver` and
+  `arch_nav_mavsdk_ardupilot_driver` ship the same `default_speed_m_s: 5.0`
+  in their `mavsdk_config.yaml`, and `gcs_backend` has no visibility into
+  per-vehicle speed today (`VehicleSnapshot`/`TelemetryDTO` carry no speed
+  field). Supporting heterogeneous per-vehicle speeds would require
+  threading that value from each driver's config through telemetry up to
+  the GCS (touching `arch_nav_ros2_interfaces` and the MAVSDK drivers'
+  telemetry publisher) and switching the balanced dimension from distance to
+  `distance / vehicle_speed` (a per-vehicle transit callback, OR-Tools'
+  standard "heterogeneous fleet VRP" pattern) — not done as part of this
+  change.
 
 `PlanningStrategy.plan()` takes an optional `vehicle_count: int | None` -
 when given, it caps how many of the eligible vehicles the plan may use,
@@ -245,12 +312,15 @@ optimization criteria (never a frontend pre-filter):
   always, then keeps only its `vehicle_count` cheapest pairs (the rest fall
   through to `unassigned_vehicle_ids`/`unassigned_task_labels`, same as any
   other leftover).
-- `VrpWaypointStrategy` adds a hard constraint to the CP model — a vehicle
+- `VrpMinSumStrategy` picks the `vehicle_count` vehicles nearest to the
+  fleet centroid to join the formation; the rest fall through to
+  `unassigned_vehicle_ids`.
+- `VrpMTSPStrategy` adds a hard constraint to the CP model — a vehicle
   is "used" iff its route's first hop doesn't go straight to its own end
   node, and the sum of those booleans across all vehicles is constrained to
   `<= vehicle_count` (`solver.MakeIsDifferentCstVar` + `solver.Add`). This
-  is an exact cap the solver satisfies while still minimizing total
-  distance, not a soft nudge via fixed per-vehicle costs.
+  is an exact cap the solver satisfies while still optimizing the balanced
+  objective above, not a soft nudge via fixed per-vehicle costs.
 
 ## 12. Future extension points
 
@@ -258,7 +328,8 @@ optimization criteria (never a frontend pre-filter):
   `gcs_backend.planner.registry.PlannerRegistry`. Registration order in
   `main.py` sets the default (`PlannerRegistry.get()` returns the
   first-registered strategy for a `task_type` when none is specified) —
-  `hungarian` is registered before `vrp` so it stays the default.
+  `hungarian` is registered before `VRP min-sum`/`VRP mTSP` so it stays the
+  default.
 - **New task types**: also register a matching builder in
   `gcs_backend.coordinator.mission_builder.MissionBuilderRegistry` via
   `register_route(task_type, builder)` — no changes needed to the

@@ -112,6 +112,10 @@ export interface Task {
   label: string;
   waypoint: Waypoint;
   task_type?: string;
+  // 0 is highest priority, larger numbers are lower priority - only
+  // consulted by the "hungarian" strategy when tasks outnumber eligible
+  // vehicles (see docs/topics.md §11).
+  priority?: number;
 }
 
 // A vehicle is assigned an ordered VehicleRoute (one or more RouteStops)

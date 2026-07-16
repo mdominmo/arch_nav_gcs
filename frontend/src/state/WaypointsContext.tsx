@@ -6,6 +6,7 @@ export interface PlacedWaypoint {
   latitude: number;
   longitude: number;
   altitude: number;
+  priority: number; // 0 = highest priority, larger numbers = lower priority
 }
 
 export type MapTool = "waypoint" | null;
@@ -16,7 +17,10 @@ interface WaypointsContextValue {
   activeTool: MapTool;
   setActiveTool: (tool: MapTool) => void;
   addWaypoint: (latitude: number, longitude: number) => void;
-  updateWaypoint: (id: string, patch: Partial<Pick<PlacedWaypoint, "latitude" | "longitude" | "altitude">>) => void;
+  updateWaypoint: (
+    id: string,
+    patch: Partial<Pick<PlacedWaypoint, "latitude" | "longitude" | "altitude" | "priority">>
+  ) => void;
   selectWaypoint: (id: string | null) => void;
   clearWaypoints: () => void;
   loadFromMissionJson: (jsonText: string) => void;
@@ -36,6 +40,7 @@ function labelForIndex(index: number): string {
 }
 
 const DEFAULT_ALTITUDE = 10.0;
+const DEFAULT_PRIORITY = 0;
 
 export function WaypointsProvider({ children }: { children: ReactNode }) {
   const [waypoints, setWaypoints] = useState<PlacedWaypoint[]>([]);
@@ -50,6 +55,7 @@ export function WaypointsProvider({ children }: { children: ReactNode }) {
         latitude,
         longitude,
         altitude: DEFAULT_ALTITUDE,
+        priority: DEFAULT_PRIORITY,
       };
       return [...prev, next];
     });
@@ -105,6 +111,7 @@ export function WaypointsProvider({ children }: { children: ReactNode }) {
         latitude: item.latitude,
         longitude: item.longitude,
         altitude: item.altitude ?? DEFAULT_ALTITUDE,
+        priority: DEFAULT_PRIORITY,
       }));
 
     setWaypoints(loaded);

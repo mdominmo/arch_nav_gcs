@@ -331,10 +331,14 @@ export function MapView() {
 
         const vehicleTelemetry = vehicles[route.vehicle_id]?.telemetry;
         const stopCoords = visibleStops.map((stop) => [stop.waypoint.longitude, stop.waypoint.latitude]);
-        const lineCoords =
-          plan.confirmed && vehicleTelemetry
-            ? [[vehicleTelemetry.longitude, vehicleTelemetry.latitude], ...stopCoords]
-            : stopCoords;
+        // Prepend the vehicle's own position regardless of confirmed status -
+        // a preview route needs this just as much as a confirmed one, since
+        // single-stop Hungarian routes would otherwise be a 1-point
+        // "line" (dropped below by the >= 2 coordinate filter) and never
+        // show which vehicle is paired with which waypoint before commanding.
+        const lineCoords = vehicleTelemetry
+          ? [[vehicleTelemetry.longitude, vehicleTelemetry.latitude], ...stopCoords]
+          : stopCoords;
 
         return {
           type: "Feature" as const,

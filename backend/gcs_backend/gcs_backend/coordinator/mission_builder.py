@@ -1,9 +1,10 @@
 """Turns one vehicle's assigned VehicleRoute into a concrete MissionPlan -
 kept separate from planner/ (assignment) so a future task type can reuse an
 existing assignment algorithm with a different templating step, and vice
-versa. Keyed by task_type only (not by strategy name), so both
-HungarianWaypointStrategy's 1-stop routes and VrpWaypointStrategy's N-stop
-routes - both task_type="waypoint" - flow through the same builder.
+versa. Keyed by task_type only (not by strategy name), so
+HungarianWaypointStrategy's 1-stop routes and VrpMinSumStrategy's/
+VrpMTSPStrategy's N-stop routes - all task_type="waypoint" - flow through
+the same builder.
 """
 from __future__ import annotations
 

@@ -64,6 +64,7 @@ class Coordinator:
         tasks: list[Task],
         strategy: str | None = None,
         vehicle_count: int | None = None,
+        formation_diameter_m: float | None = None,
     ) -> AssignmentProposal:
         # Busy vehicles are excluded here, before any VehicleSnapshot is
         # built - they are never offered to the planning strategy at all.
@@ -91,7 +92,9 @@ class Coordinator:
                 )
             )
         strategy_impl = self.planner_registry.get(task_type, strategy)
-        result = strategy_impl.plan(vehicles, tasks, vehicle_count=vehicle_count)
+        result = strategy_impl.plan(
+            vehicles, tasks, vehicle_count=vehicle_count, formation_diameter_m=formation_diameter_m
+        )
 
         return AssignmentProposal(
             proposal_id=str(uuid.uuid4()),
@@ -125,8 +128,16 @@ class Coordinator:
         tasks: list[Task],
         strategy: str | None = None,
         vehicle_count: int | None = None,
+        formation_diameter_m: float | None = None,
     ) -> tuple[AssignmentProposal, list[DispatchResult]]:
-        proposal = self.propose_assignment(task_type, vehicle_ids, tasks, strategy, vehicle_count=vehicle_count)
+        proposal = self.propose_assignment(
+            task_type,
+            vehicle_ids,
+            tasks,
+            strategy,
+            vehicle_count=vehicle_count,
+            formation_diameter_m=formation_diameter_m,
+        )
         results = [await self.dispatch_route(r, proposal.task_type) for r in proposal.routes]
         return proposal, results
 

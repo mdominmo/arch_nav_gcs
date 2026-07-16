@@ -6,7 +6,7 @@ export function UasSelector() {
 
   return (
     <div className="uas-selector panel">
-      <h3>UAS</h3>
+      <h3 className="uas-selector__title">UAVs</h3>
       {vehicleIds.length === 0 && <p className="uas-selector__empty">No vehicles configured.</p>}
       <ul className="uas-selector__list">
         {vehicleIds.map((id) => {

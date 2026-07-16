@@ -1,3 +1,7 @@
+.uas-selector h3.uas-selector__title {
+  text-transform: none;
+}
+
 .uas-selector__empty {
   color: var(--color-text-muted);
   font-size: 0.85rem;

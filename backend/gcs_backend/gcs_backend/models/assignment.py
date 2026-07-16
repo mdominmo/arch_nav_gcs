@@ -9,7 +9,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 from gcs_backend.models.mission import Waypoint
 
@@ -27,6 +27,12 @@ class Task(BaseModel):
     label: str
     waypoint: Waypoint
     task_type: str = "waypoint"
+    # 0 is highest priority, larger numbers are lower priority - only
+    # consulted by strategies that can be oversubscribed (e.g. Hungarian,
+    # see HungarianWaypointStrategy). Defaulting to 0 makes every task
+    # equal-priority unless the operator says otherwise, which keeps
+    # existing single-tier behavior unchanged.
+    priority: int = Field(default=0, ge=0)
 
 
 class RouteStop(BaseModel):

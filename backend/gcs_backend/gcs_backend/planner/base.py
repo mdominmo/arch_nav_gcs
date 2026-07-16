@@ -23,9 +23,18 @@ class PlanningStrategy(ABC):
         vehicles: list[VehicleSnapshot],
         tasks: list[Task],
         vehicle_count: int | None = None,
+        formation_diameter_m: float | None = None,
     ) -> PlanResult:
         """vehicle_count, when given, caps how many of the eligible vehicles
         this plan may use. Which specific vehicles make the cut is entirely
         up to the strategy's own optimization criteria - callers only ever
-        pass a number, never a pre-selected subset (see docs/topics.md)."""
+        pass a number, never a pre-selected subset (see docs/topics.md).
+
+        formation_diameter_m is only consumed by VrpMinSumStrategy, where
+        every selected vehicle flies the same shared route and needs a
+        physical offset per vehicle to avoid converging on the same point.
+        Every other strategy accepts and ignores it (task partitioning
+        already keeps vehicles from occupying the same waypoint), purely so
+        callers can pass it uniformly regardless of which strategy is
+        selected - see docs/topics.md §11."""
         ...

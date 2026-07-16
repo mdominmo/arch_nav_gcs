@@ -33,7 +33,12 @@ interface PlanningContextValue {
   plans: PlanInstance[];
   status: PlanningStatus;
   error: string | null;
-  requestPlan: (waypoints: PlacedWaypoint[], vehicleIds: string[], vehicleCount?: number) => Promise<boolean>;
+  requestPlan: (
+    waypoints: PlacedWaypoint[],
+    vehicleIds: string[],
+    vehicleCount?: number,
+    formationDiameterM?: number
+  ) => Promise<boolean>;
   confirmPlan: (proposalId: string) => Promise<ProposalDispatchResult | null>;
   discardPlan: (proposalId: string) => void;
   removePlan: (proposalId: string) => void;
@@ -90,7 +95,12 @@ export function PlanningProvider({ children }: { children: ReactNode }) {
   }, [vehicles]);
 
   const requestPlan = useCallback(
-    async (planWaypoints: PlacedWaypoint[], vehicleIds: string[], vehicleCount?: number) => {
+    async (
+      planWaypoints: PlacedWaypoint[],
+      vehicleIds: string[],
+      vehicleCount?: number,
+      formationDiameterM?: number
+    ) => {
       if (planWaypoints.length === 0 || !selectedStrategy) return false;
       setStatus("planning");
       setError(null);
@@ -99,8 +109,16 @@ export function PlanningProvider({ children }: { children: ReactNode }) {
           label: wp.label,
           waypoint: { latitude: wp.latitude, longitude: wp.longitude, altitude: wp.altitude },
           task_type: TASK_TYPE,
+          priority: wp.priority,
         }));
-        const result = await api.proposeAssignment(TASK_TYPE, vehicleIds, tasks, selectedStrategy, vehicleCount);
+        const result = await api.proposeAssignment(
+          TASK_TYPE,
+          vehicleIds,
+          tasks,
+          selectedStrategy,
+          vehicleCount,
+          formationDiameterM
+        );
         setPlans((prev) => [
           ...prev,
           { proposalId: result.proposal_id, proposal: result, confirmed: false, dispatchResult: null },

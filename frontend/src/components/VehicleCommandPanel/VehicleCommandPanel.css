@@ -74,6 +74,57 @@
   border-color: var(--color-danger) !important;
 }
 
+.vehicle-command-panel__takeoff-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  padding: 10px;
+  background: var(--color-bg);
+  font-size: 0.85rem;
+}
+
+.vehicle-command-panel__takeoff-confirm p {
+  margin: 0;
+}
+
+.vehicle-command-panel__takeoff-height {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vehicle-command-panel__takeoff-height input {
+  width: 80px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 4px 6px;
+  color: var(--color-text);
+  font-size: 0.85rem;
+}
+
+.vehicle-command-panel__takeoff-confirm-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.vehicle-command-panel__takeoff-confirm-actions button {
+  flex: 1;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  padding: 6px;
+  color: var(--color-text);
+}
+
+.vehicle-command-panel__takeoff-confirm-actions button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .vehicle-command-panel__arm-toggle {
   display: flex;
   align-items: center;

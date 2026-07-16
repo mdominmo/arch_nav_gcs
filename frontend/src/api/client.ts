@@ -62,7 +62,8 @@ export const api = {
     vehicleIds: string[],
     tasks: Task[],
     strategy?: string,
-    vehicleCount?: number
+    vehicleCount?: number,
+    formationDiameterM?: number
   ) =>
     request<AssignmentProposal>("/api/v1/planning/assign", {
       method: "POST",
@@ -72,6 +73,7 @@ export const api = {
         tasks,
         strategy: strategy ?? null,
         vehicle_count: vehicleCount ?? null,
+        formation_diameter_m: formationDiameterM ?? null,
       }),
     }),
 

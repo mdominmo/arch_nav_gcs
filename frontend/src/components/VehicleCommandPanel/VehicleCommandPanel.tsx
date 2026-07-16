@@ -30,6 +30,9 @@ export function VehicleCommandPanel() {
   const [sending, setSending] = useState(false);
   const [commandPending, setCommandPending] = useState<"takeoff" | "land" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [takeoffConfirmOpen, setTakeoffConfirmOpen] = useState(false);
+  const [takeoffHeight, setTakeoffHeight] = useState("10");
+  const [landConfirmOpen, setLandConfirmOpen] = useState(false);
 
   useEffect(() => disarmVehicle, [disarmVehicle]);
 
@@ -44,20 +47,33 @@ export function VehicleCommandPanel() {
   // (e.g. from the standalone Takeoff command below).
   const isAirborne = v?.telemetry?.arm_state === 1;
 
+  const openTakeoffConfirm = () => {
+    setTakeoffHeight("10");
+    setTakeoffConfirmOpen(true);
+  };
+
+  const parsedTakeoffHeight = Number(takeoffHeight);
+  const takeoffHeightValid = Number.isFinite(parsedTakeoffHeight) && parsedTakeoffHeight > 0;
+
   const handleTakeoff = async () => {
-    if (!window.confirm(`Send TAKEOFF to ${vehicleId}?`)) return;
+    if (!takeoffHeightValid) return;
+    setTakeoffConfirmOpen(false);
     setCommandPending("takeoff");
     setError(null);
     try {
-      const result = await dispatchMission(vehicleId, buildTakeoffOnlyPlan());
+      const result = await dispatchMission(vehicleId, buildTakeoffOnlyPlan(parsedTakeoffHeight));
       if (!result.accepted) setError(result.reason ?? "Vehicle rejected takeoff.");
     } finally {
       setCommandPending(null);
     }
   };
 
+  const openLandConfirm = () => {
+    setLandConfirmOpen(true);
+  };
+
   const handleLand = async () => {
-    if (!window.confirm(`Send LAND to ${vehicleId}?`)) return;
+    setLandConfirmOpen(false);
     setCommandPending("land");
     setError(null);
     try {
@@ -124,16 +140,68 @@ export function VehicleCommandPanel() {
       )}
 
       <div className="vehicle-command-panel__commands">
-        <button type="button" disabled={v?.isBusy || isAirborne || commandPending !== null} onClick={handleTakeoff}>
+        <button
+          type="button"
+          disabled={v?.isBusy || isAirborne || commandPending !== null}
+          onClick={openTakeoffConfirm}
+        >
           {commandPending === "takeoff" ? "Sending…" : "Takeoff"}
         </button>
-        <button type="button" disabled={v?.isBusy || !isAirborne || commandPending !== null} onClick={handleLand}>
+        <button
+          type="button"
+          disabled={v?.isBusy || !isAirborne || commandPending !== null}
+          onClick={openLandConfirm}
+        >
           {commandPending === "land" ? "Sending…" : "Land"}
         </button>
         <button type="button" className="vehicle-command-panel__kill" onClick={handleKill}>
           Kill
         </button>
       </div>
+
+      {takeoffConfirmOpen && (
+        <div className="vehicle-command-panel__takeoff-confirm">
+          <p>
+            Send TAKEOFF to UAV <code>{vehicleId}</code>?
+          </p>
+          <label className="vehicle-command-panel__takeoff-height">
+            Height (m)
+            <input
+              type="number"
+              min="0.1"
+              step="0.1"
+              value={takeoffHeight}
+              onChange={(e) => setTakeoffHeight(e.target.value)}
+              autoFocus
+            />
+          </label>
+          {!takeoffHeightValid && <p className="vehicle-command-panel__error">Enter a height greater than 0.</p>}
+          <div className="vehicle-command-panel__takeoff-confirm-actions">
+            <button type="button" onClick={() => setTakeoffConfirmOpen(false)}>
+              Cancel
+            </button>
+            <button type="button" disabled={!takeoffHeightValid} onClick={handleTakeoff}>
+              Confirm
+            </button>
+          </div>
+        </div>
+      )}
+
+      {landConfirmOpen && (
+        <div className="vehicle-command-panel__takeoff-confirm">
+          <p>
+            Send LAND to UAV <code>{vehicleId}</code>?
+          </p>
+          <div className="vehicle-command-panel__takeoff-confirm-actions">
+            <button type="button" onClick={() => setLandConfirmOpen(false)}>
+              Cancel
+            </button>
+            <button type="button" onClick={handleLand}>
+              Confirm
+            </button>
+          </div>
+        </div>
+      )}
 
       <label className="vehicle-command-panel__arm-toggle">
         <input

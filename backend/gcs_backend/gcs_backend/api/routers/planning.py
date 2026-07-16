@@ -18,6 +18,10 @@ class AssignRequest(BaseModel):
     # Caps how many of the eligible vehicles the strategy may use. The
     # strategy itself picks which ones - never a frontend pre-filter.
     vehicle_count: int | None = None
+    # Only consumed by "VRP min-sum" (VrpMinSumStrategy): the diameter, in
+    # meters, of the formation circle each vehicle is offset onto at every
+    # waypoint - see docs/topics.md §11. Ignored by every other strategy.
+    formation_diameter_m: float | None = None
 
 
 class ConfirmRequest(BaseModel):
@@ -34,7 +38,12 @@ def assign(body: AssignRequest, request: Request) -> AssignmentProposal:
     """Dry-run only: proposes an assignment without dispatching anything."""
     try:
         return request.app.state.coordinator.propose_assignment(
-            body.task_type, body.vehicle_ids, body.tasks, body.strategy, vehicle_count=body.vehicle_count
+            body.task_type,
+            body.vehicle_ids,
+            body.tasks,
+            body.strategy,
+            vehicle_count=body.vehicle_count,
+            formation_diameter_m=body.formation_diameter_m,
         )
     except UnknownStrategyError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e
@@ -48,7 +57,12 @@ async def assign_and_dispatch(body: AssignRequest, request: Request) -> dict:
     coordinator = request.app.state.coordinator
     try:
         proposal, results = await coordinator.assign_and_dispatch(
-            body.task_type, body.vehicle_ids, body.tasks, body.strategy, vehicle_count=body.vehicle_count
+            body.task_type,
+            body.vehicle_ids,
+            body.tasks,
+            body.strategy,
+            vehicle_count=body.vehicle_count,
+            formation_diameter_m=body.formation_diameter_m,
         )
     except (UnknownStrategyError, UnknownTaskTypeError) as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)) from e

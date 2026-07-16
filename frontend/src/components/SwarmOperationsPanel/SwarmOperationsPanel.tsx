@@ -6,6 +6,12 @@ import { useTheme } from "../../state/ThemeContext";
 import { colorForVehicle } from "../MapView/vehicleColors";
 import "./SwarmOperationsPanel.css";
 
+// Only "VRP min-sum" sends every selected drone along the same shared
+// route in formation - every other strategy partitions tasks so vehicles
+// never converge on the same point (see docs/topics.md §11).
+const FORMATION_STRATEGY_NAME = "VRP min-sum";
+const DEFAULT_FORMATION_DIAMETER_M = 5.0;
+
 export function SwarmOperationsPanel() {
   const {
     waypoints,
@@ -44,6 +50,8 @@ export function SwarmOperationsPanel() {
   const availableCount = availableVehicleIds.length;
   const [vehicleCount, setVehicleCount] = useState(availableCount);
   const userSetCountRef = useRef(false);
+  const [formationDiameterM, setFormationDiameterM] = useState(DEFAULT_FORMATION_DIAMETER_M);
+  const isFormationStrategy = selectedStrategy === FORMATION_STRATEGY_NAME;
   const plannedPlans = plans.filter((plan) => !plan.confirmed);
 
   useEffect(() => {
@@ -80,7 +88,12 @@ export function SwarmOperationsPanel() {
       setPlanError("Not enough available UAVs.");
       return;
     }
-    const ok = await requestPlan(waypoints, availableVehicleIds, vehicleCount > 0 ? vehicleCount : undefined);
+    const ok = await requestPlan(
+      waypoints,
+      availableVehicleIds,
+      vehicleCount > 0 ? vehicleCount : undefined,
+      isFormationStrategy ? formationDiameterM : undefined
+    );
     if (ok) clearWaypoints();
   };
 
@@ -137,6 +150,19 @@ export function SwarmOperationsPanel() {
                 onChange={(e) => handleVehicleCountChange(Number(e.target.value))}
               />
             </label>
+
+            {isFormationStrategy && (
+              <label className="swarm-operations-panel__slider">
+                Diameter (m)
+                <input
+                  type="number"
+                  min={0}
+                  step="0.5"
+                  value={formationDiameterM}
+                  onChange={(e) => setFormationDiameterM(Math.max(0, Number(e.target.value)))}
+                />
+              </label>
+            )}
 
             <button
               type="button"
@@ -214,6 +240,19 @@ export function SwarmOperationsPanel() {
                           value={wp.altitude}
                           onClick={(e) => e.stopPropagation()}
                           onChange={(e) => updateWaypoint(wp.id, { altitude: Number(e.target.value) })}
+                        />
+                      </label>
+                      <label>
+                        Priority
+                        <input
+                          type="number"
+                          min={0}
+                          step="1"
+                          value={wp.priority}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={(e) =>
+                            updateWaypoint(wp.id, { priority: Math.max(0, Math.trunc(Number(e.target.value))) })
+                          }
                         />
                       </label>
                     </div>
