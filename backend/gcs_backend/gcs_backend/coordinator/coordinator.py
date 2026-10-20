@@ -118,7 +118,14 @@ class Coordinator:
         return result
 
     async def dispatch_route(self, route: VehicleRoute, task_type: str) -> DispatchResult:
-        plan = self.mission_builder.build_route(route, task_type)
+        # A vehicle already armed (e.g. from a prior individual takeoff
+        # command) doesn't need another takeoff prepended to this route -
+        # the kernel's state machine has no notion of "already airborne"
+        # for its own Idle state, so it would otherwise happily execute a
+        # second, unwanted climb to takeoff_height.
+        detail = self.registry.get(route.vehicle_id)
+        already_airborne = bool(detail and detail.telemetry and detail.telemetry.arm_state == 1)
+        plan = self.mission_builder.build_route(route, task_type, skip_takeoff=already_airborne)
         return await self.dispatch_mission(route.vehicle_id, plan)
 
     async def assign_and_dispatch(
